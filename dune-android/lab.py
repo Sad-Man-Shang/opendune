@@ -13,7 +13,8 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
-from identity.cold import Budget, DISKS, Guest, digest, private_work, require, sdk_files, shutdown, stable
+from identity.cold import (Budget, DISKS, Guest, digest, private_work, require,
+                           sdk_files, shutdown, verify_samples)
 from opendune.contracts import canonical, load, read, requirements
 from opendune.runner import replay
 from opendune.verdict import preflight
@@ -58,6 +59,7 @@ def review(sdk):
 
 
 def run_checks(device, path, bindings):
+    require(device.admitted, "not admitted")
     require(bindings == local_review(), "source or bundle drift before dispatch")
     cmd = [sys.executable, "-B", CHECK, "--pin", bindings["pin"],
            "--requirements-sha256", bindings["claims"], "--build-sha256", bindings["build"],
@@ -99,6 +101,7 @@ def audit_trio(path, review_data, seals):
 
 
 def audit(path, seal):
+    require(not (path / "failure.json").exists(), "series has a failure record")
     file = path / "series.json"
     require(digest(file) == seal, "series seal mismatch")
     data = read(file)
@@ -109,26 +112,47 @@ def audit(path, seal):
             and set(data["seed_disks"]) == set(DISKS), "incomplete series")
     ids = {data["seed"]["boot"]}
     seen = set()
+    assisted, actions = 0, 0
+    require(type(data.get("allow_system_wait", False)) is bool, "invalid recovery configuration")
     for index, item in enumerate(data["boots"], 1):
         require(re.fullmatch("[a-f0-9]{64}", item["boot"]) and item["boot"] not in ids
-                and stable(item["samples"]) and item["kernel_ms"] > 0 and item["cleaned"] is True,
+                and item["kernel_ms"] > 0 and item["cleaned"] is True,
                 "invalid boot record")
+        waits = verify_samples(item["samples"])
+        require(not waits or data.get("allow_system_wait", False), "unapproved recovery")
+        assisted += int(waits > 0)
+        actions += waits
         ids.add(item["boot"])
         nonces = audit_trio(path / f"boot-{index:02d}", data["review"]["local"], item["receipts"])
         require(seen.isdisjoint(nonces), "challenge reused across boots")
         seen.update(nonces)
     print(json.dumps({"verified_boots": len(ids) - 1, "replayed": len(seen),
+                      "boots_without_wait": len(ids) - 1 - assisted,
+                      "boots_with_wait": assisted, "automatic_waits": actions,
                       "series_sha256": seal, "release_authorized": False}), flush=True)
 
 
-def run(sdk, path, count, expected):
+def run(sdk, path, count, expected, allow_wait=False):
     require(1 <= count <= 10, "choose one to ten boots")
     reviewed = review(sdk)
     require(fingerprint(reviewed) == expected, "unreviewed lab inputs")
     path.mkdir(mode=0o700)
+    try:
+        collect(sdk, path, count, expected, reviewed, allow_wait)
+    except (Exception, KeyboardInterrupt) as exc:
+        # Keep the partial record, including any consumed reservation. Never overwrite a run.
+        completed = len(list(path.glob("boot-??.json")))
+        write(path / "failure.json", {"verdict": "HOLD", "target": count,
+              "completed": completed, "reason": str(exc) if type(exc) is ValueError else type(exc).__name__,
+              "inspect_effects": (path / f"boot-{completed + 1:02d}").exists(),
+              "release_authorized": False})
+        raise
+
+
+def collect(sdk, path, count, expected, reviewed, allow_wait):
     budget = Budget(path)
     info = {"review": reviewed, "review_sha256": expected, "target": count,
-            "boots": [], "release_authorized": False}
+            "boots": [], "allow_system_wait": allow_wait, "release_authorized": False}
     write(path / "start.json", info)
     start = time.monotonic()
     with private_work() as seed:
@@ -141,9 +165,11 @@ def run(sdk, path, count, expected):
                 info["seed"] = record
                 info["seed_disks"] = guest.seal(seed)
         print("Sealed after power-off", flush=True)
+        reclaimed = [home]
         boot_ids = {info["seed"]["boot"]}
         for index in range(1, count + 1):
             budget.admit()
+            require(not any(p.exists() for p in reclaimed), "late lab file detected")
             print(f"Cold boot {index}/{count}", flush=True)
             target = path / f"boot-{index:02d}"
             begin = time.monotonic()
@@ -154,9 +180,11 @@ def run(sdk, path, count, expected):
                     require(record["boot"] not in boot_ids, "boot reused")
                     boot_ids.add(record["boot"])
                     print("Checking launcher stability", flush=True)
-                    record["samples"] = guest.settle()
+                    record["samples"] = guest.settle(allow_wait)
                     print("Running four-UID controls", flush=True)
                     record["receipts"] = run_checks(guest, target, reviewed["local"])
+            require(not home.exists(), "guest not reclaimed")
+            reclaimed.append(home)
             record.update(cleaned=True, elapsed_ms=int((time.monotonic() - begin) * 1000))
             audit_trio(target, reviewed["local"], record["receipts"])
             info["boots"].append(record)
@@ -164,6 +192,7 @@ def run(sdk, path, count, expected):
             print(f"Completed {index}/{count}, guest reclaimed", flush=True)
         require({k: digest(seed / k) for k in DISKS} == info["seed_disks"], "seed changed")
     require(review(sdk) == reviewed, "lab inputs changed")
+    require(not seed.exists() and not any(p.exists() for p in reclaimed), "late lab file detected")
     info.update(min_free_mib=budget.minimum, peak_load=round(budget.peak, 2), cleaned=True,
                 elapsed_ms=int((time.monotonic() - start) * 1000))
     write(path / "series.json", info)
@@ -182,6 +211,8 @@ def main():
     live.add_argument("directory", type=Path)
     live.add_argument("--review", required=True)
     live.add_argument("--boots", type=int, required=True)
+    live.add_argument("--allow-system-wait", action="store_true",
+                      help="allow a bounded Wait on recognized system dialogs before testing")
     saved = cmds.add_parser("audit", help="replay a sealed series without an emulator")
     saved.add_argument("directory", type=Path)
     saved.add_argument("--seal", required=True)
@@ -198,7 +229,7 @@ def main():
         return
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, interrupt)
-    run(sdk, args.directory.absolute(), args.boots, args.review)
+    run(sdk, args.directory.absolute(), args.boots, args.review, args.allow_system_wait)
 
 
 if __name__ == "__main__":
