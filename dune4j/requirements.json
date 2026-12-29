@@ -1,0 +1,11 @@
+{
+  "lost-reply": {
+    "replyLost": true,
+    "writes": 1,
+    "replayed": true,
+    "sameReceipt": true,
+    "identityConflict": true,
+    "intentConflict": true,
+    "policyDenied": true
+  }
+}
