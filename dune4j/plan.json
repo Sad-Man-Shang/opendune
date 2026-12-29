@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "feature": "Recover a workshop reservation after losing the service reply",
+  "driver": "demo.py",
+  "support": [
+    "smoke.sh",
+    "smoke/org/opendune/smoke/Smoke.java",
+    "example/org/opendune/example/ReservationService.java"
+  ],
+  "timeout": 45,
+  "cases": [
+    {
+      "id": "lost-reply",
+      "path": "Reserve two pottery seats, lose the reply, retry, then change the caller and the reservation and test admission limits.",
+      "goal": {
+        "replyLost": true,
+        "writes": 1,
+        "replayed": true,
+        "sameReceipt": true,
+        "identityConflict": true,
+        "intentConflict": true,
+        "policyDenied": true
+      }
+    }
+  ]
+}
