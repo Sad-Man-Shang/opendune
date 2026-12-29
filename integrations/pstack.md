@@ -11,6 +11,7 @@ Use [create-verification-skill](https://github.com/cursor/plugins/blob/main/psta
 | Export a file after access was revoked | [exports](../examples/exports/plan.json) | A previous copy still exists | Reopened journal row bound to account, operation and file |
 | Recover a lost reservation | [dune4j](../dune4j/plan.json) | A second successful response looks correct | Compare receipt identity and number of actual appends |
 | Retry a Binder request | [dune-android](../dune-android/plan.json) | A callback can succeed in the caller's process | Check caller, provider PID, persisted row identity and count |
+| Revoke one photo | [SQLite](../examples/photos/plan.json) and [Android](../dune-android/identity.json) | The final count is correct even after a different photo was changed and restored | Data owner records every committed write to the selected row and its peers |
 
 For a first exercise, give an agent the narrow instruction below.
 
