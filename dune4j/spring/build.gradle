@@ -1,0 +1,46 @@
+plugins {
+    id 'application'
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets.main.java.srcDir '../example'
+
+dependencies {
+    implementation project(':')
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.0')
+    implementation platform('org.springframework.cloud:spring-cloud-dependencies:2025.0.0')
+    implementation platform('com.alibaba.cloud:spring-cloud-alibaba-dependencies:2025.0.0.0')
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation('com.alibaba.cloud:spring-cloud-starter-alibaba-sentinel') {
+        // No Sentinel cluster or HTTP command transport in the local example.
+        exclude group: 'com.alibaba.csp', module: 'sentinel-cluster-client-default'
+        exclude group: 'com.alibaba.csp', module: 'sentinel-cluster-server-default'
+        exclude group: 'com.alibaba.csp', module: 'sentinel-transport-simple-http'
+    }
+
+    // The starter's converter bean needs this API even without a remote rules source.
+    implementation 'com.alibaba.csp:sentinel-datasource-extension'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'org.opendune.example.DemoApplication'
+}
+
+tasks.withType(JavaForkOptions).configureEach {
+    systemProperty 'csp.sentinel.log.dir', layout.buildDirectory.dir('sentinel').get().asFile
+}
+
+test {
+    useJUnitPlatform()
+    maxParallelForks = 1
+    testLogging { events 'passed', 'skipped', 'failed' }
+}
