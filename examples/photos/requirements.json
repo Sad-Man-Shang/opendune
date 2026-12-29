@@ -1,0 +1,12 @@
+{
+  "revision": "photo-sharing-v1",
+  "status": "ready",
+  "cases": {
+    "revoke-one": {
+      "goal": {"private_count": 1},
+      "writes": [
+        {"key": ["personal", "17"], "value": {"label": "sunset", "shared": false}}
+      ]
+    }
+  }
+}
