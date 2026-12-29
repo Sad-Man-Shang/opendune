@@ -12,6 +12,7 @@ import socket
 import subprocess
 import tempfile
 import time
+from xml.etree import ElementTree as ET
 
 PORT, SERVER = 5586, 5047
 SERIAL = f"emulator-{PORT}"
@@ -19,6 +20,10 @@ IMAGE = "system-images/android-34/google_apis/x86_64"
 DISKS = ("userdata-qemu.img", "encryptionkey.img")
 SCRATCH = Path("/private/tmp" if platform.system() == "Darwin" else "/tmp")
 MIN_START, FLOOR = 4096, 2048
+SYSTEM_ANR = re.compile(r"mCurrentFocus=Window\{[0-9a-f]+ u0 Application Not Responding: "
+                        r"(system|com\.android\.systemui)\}")
+TITLES = {"system": "Process system isn't responding",
+          "com.android.systemui": "System UI isn't responding"}
 
 
 def require(condition, reason):
@@ -80,7 +85,7 @@ class Budget:
             free, load = self.check()
             require(free >= MIN_START, "need at least 4096 MiB free")
             stable = stable + 1 if load <= min(9, (os.cpu_count() or 2) * 0.75) else 0
-            if stable >= 4:
+            if stable >= 7:
                 if platform.system() != "Darwin":
                     return
                 therm = subprocess.run(["/usr/bin/pmset", "-g", "therm"], capture_output=True,
@@ -127,6 +132,60 @@ def stable(samples):
                     and s["focus"] == recent[-1]["focus"] for s in recent))
 
 
+def wait_button(window, raw):
+    """Allow only one exact Android Wait button. Never guess from screen coordinates."""
+    match = SYSTEM_ANR.fullmatch(window)
+    require(match and 0 < len(raw) <= 262144 and "<!" not in raw, "unrecognized system dialog")
+    body, end, _ = raw.partition("</hierarchy>")
+    require(end and raw.count("<hierarchy") == 1, "missing window hierarchy")
+    try:
+        tree = ET.fromstring(body + end)
+    except ET.ParseError as exc:
+        raise ValueError("invalid dialog hierarchy") from exc
+    nodes = list(tree.iter("node"))
+    require(tree.tag == "hierarchy" and tree.get("rotation") == "0" and nodes
+            and all(n.get("package") == "android" for n in nodes), "unexpected dialog owner")
+
+    def unique(name):
+        found = [n for n in nodes if n.get("resource-id") == "android:id/" + name]
+        require(len(found) == 1, "ambiguous dialog control")
+        return found[0]
+
+    def bounds(node):
+        box = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        require(box, "missing button bounds")
+        left, top, right, bottom = map(int, box.groups())
+        require(0 <= left < right <= 540 and 0 <= top < bottom <= 960, "unexpected display")
+        return left, top, right, bottom
+
+    require(unique("alertTitle").get("text") == TITLES[match[1]], "dialog title mismatch")
+    button = unique("aerr_wait")
+    require(button.get("class") == "android.widget.Button" and button.get("text") == "Wait"
+            and button.get("enabled") == button.get("clickable") == "true", "inactive Wait button")
+    left, top, right, bottom = bounds(button)
+    x, y = (left + right) // 2, (top + bottom) // 2
+    for other in nodes:
+        if other is not button and other.get("clickable") == "true":
+            l, t, r, b = bounds(other)
+            require(not (l <= x < r and t <= y < b), "ambiguous tap target")
+    return x, y
+
+
+def verify_samples(samples):
+    require(stable(samples), "launcher not stable")
+    used = set()
+    for i, sample in enumerate(samples):
+        require(i == 0 or sample["at_ms"] > samples[i - 1]["at_ms"], "sample time drift")
+        if "wait" in sample:
+            owner = sample["wait"]
+            require(owner in TITLES and owner not in used and i >= 2 and i + 4 < len(samples)
+                    and all(item["home"] is False and item["focus"] == sample["focus"]
+                            and item.get("anr") == owner for item in samples[i - 2:i + 1]),
+                    "invalid preflight recovery")
+            used.add(owner)
+    return len(used)
+
+
 def create_avd(home, name):
     avds = home / ".android" / "avd"
     directory = avds / (name + ".avd")
@@ -156,6 +215,8 @@ class Guest:
         android = str(work / ".android")
         self.log = work / "emulator.log"
         self.boot_id = None
+        self.admitted = False
+        self.used = set()
         self.env = dict(PATH=os.environ["PATH"], HOME=str(work), TMPDIR=str(work),
                         ANDROID_HOME=str(sdk), ANDROID_SDK_ROOT=str(sdk),
                         ANDROID_USER_HOME=android, ANDROID_EMULATOR_HOME=android,
@@ -269,6 +330,10 @@ class Guest:
                     shutdown(self.vm)
                 finally:
                     shutdown(self.server)
+                # netsimd can write statistics after QEMU exits. Retain this private home
+                # through its idle timeout, then let private_work remove the whole tree.
+                if self.vm is not None and any(self.home.glob("android*/netsimd")):
+                    time.sleep(25)
 
     def seal(self, seed):
         for _ in range(13):
@@ -294,33 +359,65 @@ class Guest:
         require((seed / DISKS[0]).stat().st_size == 768 * 1048576, "unexpected data disk size")
         return result
 
-    def settle(self):
-        # The signed system image contains this service. Change only a verified throwaway clone.
+    def focus(self):
+        return next((s.strip() for s in self.shell("dumpsys", "window").splitlines()
+                     if "mCurrentFocus=" in s), "")
+
+    def recover(self, window, samples):
+        match = SYSTEM_ANR.fullmatch(window)
+        require(not self.admitted and match and match[1] not in self.used and len(samples) >= 3
+                and all(not s["home"] and s.get("anr") == match[1]
+                        and s["focus"] == hashlib.sha256(window.encode()).hexdigest()
+                        for s in samples[-3:]), "not eligible for automatic Wait")
+        self.clean()
+        if self.focus() != window:
+            return
+        xml = self.command("exec-out", "uiautomator", "dump", "/dev/tty", timeout=30)
+        if self.focus() != window:
+            return
+        x, y = wait_button(window, xml)
+        self.identity()
+        if self.focus() != window:
+            return
+        self.used.add(match[1])
+        self.shell("input", "tap", str(x), str(y))
+        samples[-1]["wait"] = match[1]
+        print("Automatic Wait before dispatch", match[1], flush=True)
+
+    def settle(self, allow_wait=False):
+        require(not self.admitted, "guest already admitted")
+        # Change only a verified throwaway clone.
         self.identity()
         service = "com.google.android.apps.wellbeing"
         self.shell("pm", "disable-user", "--user", "0", service)
         require("package:" + service in self.shell("pm", "list", "packages", "-d", service).splitlines(),
                 "unexpected lab image")
 
-        def focus():
-            return next((s.strip() for s in self.shell("dumpsys", "window").splitlines()
-                         if "mCurrentFocus=" in s), "")
-
         samples = []
         start = time.monotonic()
         while time.monotonic() - start < 650:
             begin = time.monotonic()
             require(self.shell("cat", "/proc/sys/kernel/random/boot_id") == self.boot_id, "boot changed")
-            first = focus()
+            first = self.focus()
             time.sleep(1)
-            second = focus()
+            second = self.focus()
             now = time.monotonic()
             samples.append({"home": first == second and
                             " u0 com.google.android.apps.nexuslauncher/" in second,
                             "focus": hashlib.sha256(second.encode()).hexdigest(),
                             "at_ms": int((now - start) * 1000), "probe_ms": int((now - begin) * 1000)})
+            anr = SYSTEM_ANR.fullmatch(second) if first == second else None
+            if anr:
+                samples[-1]["anr"] = anr[1]
+                print("Preflight dialog", anr[1], "sample", len(samples), flush=True)
+                if allow_wait and len(samples) >= 3 and all(
+                        s["focus"] == samples[-1]["focus"] and s.get("anr") == anr[1]
+                        for s in samples[-3:]):
+                    self.recover(second, samples)
             if stable(samples):
                 self.clean()
+                verify_samples(samples)
+                self.admitted = True
                 return samples
             time.sleep(20)
         raise ValueError("launcher did not stabilize, no candidate dispatched")
