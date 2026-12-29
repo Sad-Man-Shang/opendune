@@ -1,0 +1,7 @@
+{
+  "granted": {"shown":"COPIED","copies":1,"authorized":true},
+  "lost-refusal": {"shown":"COPIED","copies":1,"authorized":false},
+  "other-account": {"shown":"UNKNOWN","copies":1,"authorized":false},
+  "other-file": {"shown":"UNKNOWN","copies":1,"authorized":true},
+  "earlier-operation": {"shown":"COPIED","copies":1,"authorized":false}
+}

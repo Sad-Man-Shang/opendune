@@ -1,0 +1,31 @@
+plugins {
+    id 'java-library'
+}
+
+allprojects {
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 17
+        options.encoding = 'UTF-8'
+    }
+    tasks.withType(JavaForkOptions).configureEach {
+        maxHeapSize = '96m'
+        jvmArgs '-XX:ActiveProcessorCount=1'
+    }
+}
+
+sourceSets {
+    smoke {
+        java.srcDirs = ['example', 'smoke']
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+tasks.register('smoke', JavaExec) {
+    group = 'verification'
+    description = 'Run the standalone operation-level checks.'
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'org.opendune.smoke.Smoke'
+}
+
+check.dependsOn smoke

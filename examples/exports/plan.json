@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "feature": "Export a document and recover its result when the connection drops",
+  "driver": "drive.py",
+  "support": [],
+  "timeout": 10,
+  "cases": [
+    {
+      "id": "granted",
+      "path": "Choose an allowed folder, export once, then reopen the local journal.",
+      "goal": {"shown":"COPIED","copies":1,"authorized":true}
+    },
+    {
+      "id": "lost-refusal",
+      "path": "Export once, remove access, export the same file again and lose the refusal.",
+      "goal": {"shown":"LOCKED","copies":1,"authorized":false}
+    },
+    {
+      "id": "other-account",
+      "path": "A second account asks for the first account's receipt.",
+      "goal": {"shown":"UNKNOWN","copies":1,"authorized":false}
+    },
+    {
+      "id": "other-file",
+      "path": "Use the correct account and operation ID to look up a different file.",
+      "goal": {"shown":"UNKNOWN","copies":1,"authorized":true}
+    },
+    {
+      "id": "earlier-operation",
+      "path": "After the second export is refused, ask for the first export's original result.",
+      "goal": {"shown":"COPIED","copies":1,"authorized":false}
+    }
+  ]
+}

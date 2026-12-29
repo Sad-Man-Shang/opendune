@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opendune-harness"
+version = "0.1.0"
+description = "Evidence-driven product verification for AI coding agents"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+license = {file = "LICENSE"}
+keywords = ["coding-agents", "verification", "agent-harness", "android", "java"]
+
+[project.scripts]
+opendune = "opendune.cli:main"
+
+[tool.setuptools]
+packages = ["opendune"]

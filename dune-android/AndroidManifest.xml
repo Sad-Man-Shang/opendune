@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.opendune.receipts"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33" />
+    <application
+        android:allowBackup="false"
+        android:label="OpenDune Receipts"
+        android:testOnly="true">
+        <provider
+            android:name=".ReceiptProvider"
+            android:authorities="org.opendune.receipts.ledger"
+            android:exported="false"
+            android:process=":ledger" />
+    </application>
+    <instrumentation
+        android:name=".ReceiptProbe"
+        android:targetPackage="org.opendune.receipts" />
+</manifest>

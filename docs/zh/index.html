@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenDune | 面向 AI 编程智能体的产品验证框架</title>
+  <meta name="description" content="OpenDune 用 Python 命令行工具对照产品目标、书面需求与程序的实际行为。运行本地导出示例，区分需求错误和实现错误，离线复核 JSON 验证回执。">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#103930">
+  <link rel="canonical" href="https://sad-man-shang.github.io/opendune/zh/">
+  <link rel="alternate" hreflang="en" href="https://sad-man-shang.github.io/opendune/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://sad-man-shang.github.io/opendune/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://sad-man-shang.github.io/opendune/">
+  <meta property="og:title" content="OpenDune | 面向 AI 编程智能体的产品验证框架">
+  <meta property="og:description" content="导出失败，界面却显示已复制。用本地 Python 示例查清问题出在需求还是实现。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sad-man-shang.github.io/opendune/zh/">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <script src="../copy.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareSourceCode",
+      "@id": "https://github.com/Sad-Man-Shang/opendune#source",
+      "name": "OpenDune",
+      "description": "面向 AI 编程智能体的开源产品验证框架，逐项对照产品目标、书面需求与程序的实际行为。",
+      "url": "https://sad-man-shang.github.io/opendune/zh/",
+      "codeRepository": "https://github.com/Sad-Man-Shang/opendune",
+      "license": "https://github.com/Sad-Man-Shang/opendune/blob/main/LICENSE",
+      "programmingLanguage": ["Python", "Java"],
+      "runtimePlatform": "Python 3.9+"
+    }
+  </script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到正文</a>
+  <header>
+    <nav class="wrap" aria-label="主导航">
+      <a href="#top" class="brand"><img src="../favicon.svg" width="34" height="34" alt="">OpenDune</a>
+      <div class="sections">
+        <a href="#demo">快速上手</a>
+        <a href="#verdicts">验证结果</a>
+        <a href="#trust">信任边界</a>
+        <a href="#faq">常见问题</a>
+      </div>
+      <a lang="en" hreflang="en" href="../">English</a>
+      <a class="repo" href="https://github.com/Sad-Man-Shang/opendune">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">面向 AI 编程智能体的开源产品验证框架</p>
+          <h1>AI 写的功能，<em>符合用户预期吗？</em></h1>
+          <p class="intro">OpenDune 逐项对照产品目标、书面需求和程序的实际行为。你可以在本地或持续集成（CI）环境中运行 Python 命令，再用 JSON 回执离线复核结果。</p>
+          <div class="actions">
+            <a class="cta" href="#demo">运行示例 <span aria-hidden="true">↓</span></a>
+            <a href="#examples">更多示例 <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <fieldset class="slip">
+          <legend class="sr">切换查看文件导出示例的三次结果</legend>
+          <span class="label">示例轮次</span>
+          <input type="radio" name="run" id="run1" checked><label for="run1">01</label>
+          <input type="radio" name="run" id="run2"><label for="run2">02</label>
+          <input type="radio" name="run" id="run3"><label for="run3">03</label>
+          <div class="case">
+            <h2>导出权限被撤销了。<br>界面会显示什么？</h2>
+            <div aria-live="polite" aria-atomic="true">
+              <dl>
+                <dt>产品目标</dt><dd>LOCKED</dd>
+                <dt>书面需求</dt><dd><span class="one">COPIED</span><span class="two three">LOCKED</span></dd>
+                <dt>实际显示</dt><dd><span class="one two">COPIED</span><span class="three">LOCKED</span></dd>
+              </dl>
+              <p class="outcome">
+                <b class="one two reject">REJECT</b><b class="three pass">PASS</b>
+                <span class="one">需求已过时</span>
+                <span class="two">实现有误</span>
+                <span class="three">五条路径均通过</span>
+              </p>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+    <section class="wrap" id="demo">
+      <h2><span class="eyebrow">01 / 快速上手</span>运行文件导出示例</h2>
+      <div>
+        <p>用户先成功导出了一份文件。权限撤销后，用户再次导出，服务端拒绝了请求，拒绝消息却在途中丢失。应用查到了上一次的成功记录，于是显示 <code>COPIED</code>（已复制）。按旧需求写的测试也会通过。</p>
+        <p>克隆仓库后，用 Python 3.9 或更高版本运行 SQLite 示例。示例只使用标准库，可以离线运行，无需模型、API 密钥或移动设备。</p>
+        <div class="terminal">
+          <div class="bar">
+            <span>Shell</span><span role="status"></span>
+            <button hidden data-copy="commands" data-done="已复制" data-manual="已选中，请按 Ctrl/Cmd+C">复制</button>
+          </div>
+          <pre><code id="commands">git clone https://github.com/Sad-Man-Shang/opendune.git
+cd opendune
+python3 examples/demo.py</code></pre>
+        </div>
+        <h3>三次运行的预期结果</h3>
+        <ol class="runs">
+          <li><strong>REJECT · requirement</strong> 旧需求和实际显示都是 <code>COPIED</code>。根据产品目标，此时应显示 <code>LOCKED</code>（无权限）。</li>
+          <li><strong>REJECT · implementation</strong> 需求已改正，查询却仍然返回了上一次的成功记录。</li>
+          <li><strong>PASS</strong> 改用操作编号、文件所有者和文件共同定位回执。正常导出、拒绝回执丢失、跨账号查询、查错文件和回查旧操作五条路径都符合目标。</li>
+        </ol>
+        <p>脚本退出前会逐一回放三份临时验证回执。如需留存回执，请参阅<a href="https://github.com/Sad-Man-Shang/opendune/blob/main/docs/driver.md">运行与回放指南</a>。也可以对照<a href="https://github.com/Sad-Man-Shang/opendune/blob/main/examples/exports/latest.sql">原始 SQL</a> 和<a href="https://github.com/Sad-Man-Shang/opendune/blob/main/examples/exports/bound.sql">修正后的 SQL</a>，或查看<a href="https://github.com/Sad-Man-Shang/opendune/blob/main/examples/exports/plan.json">五条用户路径的定义</a>。</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="verdicts">
+      <h2><span class="eyebrow">02 / 持续集成</span>读懂验证结果</h2>
+      <div>
+        <p>每条用户路径都由经过审查的 Python 驱动脚本执行并报告观察值。OpenDune 逐字段核对计划中的目标、独立文件中的需求和观察值，最后输出 JSON 并返回退出码。</p>
+        <dl class="statuses">
+          <dt><b class="pass">PASS</b> 0</dt><dd>每个被检查字段的目标值、需求值和观察值都一致。</dd>
+          <dt><b class="reject">REJECT</b> 1</dt><dd>至少一个字段有冲突。查看 <code>findings</code> 中的用例、字段、具体取值和冲突类型。</dd>
+          <dt><b class="hold">HOLD</b> 2</dt><dd>证据不足。计划变动、执行超时或观察值格式错误都可能触发暂停。重试前先检查上一次操作是否已经生效。</dd>
+        </dl>
+        <p>出现冲突时，若目标与需求一致，工具标记为 <code>implementation</code>（实现问题）。若需求与实际行为一致，二者却都偏离目标，则标记为 <code>requirement</code>（需求问题）。其余情况标记为 <code>disagreement</code>，留待人工核查。</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/opendune/verdict.py">查看判定逻辑 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="wrap" id="trust">
+      <h2><span class="eyebrow">03 / 信任边界</span>回执能证明什么？</h2>
+      <div>
+        <h3>先确认输入可信</h3>
+        <p>先审查计划、驱动脚本和声明的辅助文件，再保存计划校验值（pin）。把已批准的候选文件摘要、验证回执的 SHA-256 摘要（seal）与各自的原文件分开保管。如果有人能同时替换文件和摘要，就能改写证据。</p>
+        <h3>回放只复核已有记录</h3>
+        <p><code>replay</code> 核对回执和输入的摘要，再用已保存的观察值重新判定。它不会启动驱动脚本。结论是否可靠，仍取决于观察程序是否如实记录，以及计划覆盖了哪些路径。</p>
+        <h3>发布需要单独授权</h3>
+        <p>驱动脚本使用<a href="https://github.com/Sad-Man-Shang/opendune/blob/main/SECURITY.md">本机权限</a>执行代码。请在隔离环境中运行不受信任的代码。验证通过只说明指定路径符合预期，即使全部通过，框架仍会返回 <code>release_authorized: false</code>。</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="examples">
+      <h2><span class="eyebrow">04 / 更多示例</span>试试其他场景</h2>
+      <div class="examples">
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/dune4j">Java 17 与 Spring MVC <span aria-hidden="true">↗</span></a>
+        <p>在单个 JVM 中模拟预约响应丢失。用同一个操作编号重试，检查能否取回原始回执，并确认只产生了一条预约记录。</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/examples/boundaries">JVM 依赖边界检查 <span aria-hidden="true">↗</span></a>
+        <p>使用 JDK 17 的 <code>jdeps</code> 追踪依赖链，找出界面层通过中间类访问存储层的违规路径。</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/dune-android">Android Binder 回执 <span aria-hidden="true">↗</span></a>
+        <p>在专用模拟器上，让同一 UID 下的两个进程模拟响应丢失。重试并重新打开 SQLite 后，检查写入次数。</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/formal">回执恢复模型 <span aria-hidden="true">↗</span></a>
+        <p>用 Python 或 TLA+ 探索有限状态的预约协议，观察重复执行和把回执交给错误调用方这两类故障。</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="faq">
+      <h2><span class="eyebrow">05 / 常见问题</span>接入现有项目</h2>
+      <div>
+        <details open>
+          <summary>我的 AI 编程智能体能用 OpenDune 吗？</summary>
+          <p>只要能执行命令并读取 JSON，智能体和 CI 任务都可以调用命令行工具。Codex、Claude Code 和 Cursor 用户可参考<a href="https://github.com/Sad-Man-Shang/opendune/blob/main/skills/opendune-verify/SKILL.md">智能体技能说明</a>。请独立管理已审查的计划和校验值，避免代码作者在修改功能时自行改写验收标准。</p>
+        </details>
+        <details>
+          <summary>执行前怎样检查验证计划？</summary>
+          <p>在仓库根目录运行 <code>python3 -m opendune map examples/exports/plan.json</code> 可列出用户路径。向 <code>doctor</code> 提供需求文件和候选文件可以预检输入。这两条命令都不会启动驱动脚本。</p>
+        </details>
+        <details>
+          <summary>验证自己的产品要准备什么？</summary>
+          <p>从一条用户路径开始，把产品目标写成可观察的字段，另存书面需求，再写一个驱动脚本测量候选版本的实际行为。可以参考<a href="https://github.com/Sad-Man-Shang/opendune/tree/main/examples/exports">文件导出示例</a>。</p>
+        </details>
+        <details>
+          <summary>已有单元测试，还需要做什么？</summary>
+          <p>保留单元测试。如果测试依据的书面需求可能偏离产品目标，可以用 OpenDune 把两者分别列出来核对。若两者恰好犯了同样的错，即使验证通过也可能漏掉缺陷。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>OpenDune 由 <a href="https://github.com/Sad-Man-Shang/opendune">Sad-Man-Shang/opendune</a> 团队独立开发，与 Dune 或其他同名项目无隶属或合作关系。<a href="https://github.com/Sad-Man-Shang/opendune/blob/main/docs/origins.md">设计依据</a></p>
+      <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/LICENSE">MIT 许可证</a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </footer>
+</body>
+</html>
