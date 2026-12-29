@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.opendune.gallery"
+    android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33" />
+    <permission android:name="org.opendune.gallery.WRITE" android:protectionLevel="signature" />
+    <queries>
+        <package android:name="org.opendune.agent" />
+        <package android:name="org.opendune.peer" />
+        <package android:name="org.opendune.outsider" />
+    </queries>
+    <application android:testOnly="true" android:allowBackup="false">
+        <provider android:name=".PhotoStore" android:authorities="org.opendune.gallery.photos"
+            android:exported="true" android:permission="org.opendune.gallery.WRITE" />
+    </application>
+    <instrumentation android:name=".Observer" android:targetPackage="org.opendune.gallery" />
+</manifest>
