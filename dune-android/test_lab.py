@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import tempfile
+import hashlib
 import unittest
 from unittest.mock import Mock, patch
 
@@ -108,6 +109,76 @@ class Readiness(unittest.TestCase):
             self.assertFalse((guest.avd / cold.DISKS[0]).exists())
 
 
+class SystemWait(unittest.TestCase):
+    window = "mCurrentFocus=Window{abc123 u0 Application Not Responding: com.android.systemui}"
+    xml = """<hierarchy rotation="0"><node package="android" resource-id="android:id/alertTitle"
+        text="System UI isn't responding" /><node package="android" resource-id="android:id/aerr_close"
+        clickable="true" bounds="[40,500][500,550]" />
+        <node package="android" resource-id="android:id/aerr_wait" class="android.widget.Button"
+        clickable="true" enabled="true" text="Wait" bounds="[40,550][500,650]" /></hierarchy>
+        UI hierarchy dumped to: /dev/tty"""
+
+    def probes(self):
+        return [dict(home=False, focus=hashlib.sha256(self.window.encode()).hexdigest(),
+                     anr="com.android.systemui", at_ms=i * 20000, probe_ms=1200)
+                for i in range(3)]
+
+    def test_only_exact_button_on_system_dialog(self):
+        self.assertEqual(cold.wait_button(self.window, self.xml), (270, 600))
+        for old, new in (("Wait", "Close"), ("System UI", "App"), ("android:id/aerr_wait", "other"),
+                         ('package="android"', 'package="app"'), ("[500,650]", "[550,650]"),
+                         ('enabled="true"', 'enabled="false"'), ("[500,550]", "[500,625]"),
+                         ('rotation="0"', 'rotation="1"'), ("</hierarchy>", "")):
+            with self.subTest(change=old), self.assertRaises(ValueError):
+                cold.wait_button(self.window, self.xml.replace(old, new))
+        with self.assertRaises(ValueError):
+            cold.wait_button(self.window.replace("systemui", "other"), self.xml)
+
+    def test_change_in_focus_blocks_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            guest = cold.Guest(Path(tmp), Path(tmp), Mock())
+            guest.clean = Mock()
+            guest.identity = Mock()
+            guest.focus = Mock(side_effect=[self.window, self.window, "other"])
+            guest.command = Mock(return_value=self.xml)
+            guest.shell = Mock()
+            guest.recover(self.window, self.probes())
+            guest.shell.assert_not_called()
+            self.assertFalse(guest.used)
+
+    def test_one_wait_before_dispatch_and_no_coordinate_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            guest = cold.Guest(Path(tmp), Path(tmp), Mock())
+            guest.clean = Mock()
+            guest.identity = Mock()
+            guest.focus = Mock(return_value=self.window)
+            guest.command = Mock(return_value=self.xml)
+            guest.shell = Mock()
+            history = self.probes()
+            with self.assertRaises(ValueError):
+                guest.recover(self.window, history[:2])
+            guest.recover(self.window, history)
+            self.assertEqual(history[-1]["wait"], "com.android.systemui")
+            with self.assertRaises(ValueError):
+                guest.recover(self.window, history)
+            guest.admitted = True
+            guest.used.clear()
+            with self.assertRaises(ValueError):
+                guest.recover(self.window, history)
+            guest.shell.assert_called_once_with("input", "tap", "270", "600")
+
+    def test_recovery_requires_four_new_clean_samples(self):
+        before = self.probes()
+        before[-1]["wait"] = before[-1]["anr"]
+        clean = [dict(s, at_ms=s["at_ms"] + 60000) for s in samples()]
+        self.assertEqual(cold.verify_samples(before + clean), 1)
+        self.assertEqual(cold.verify_samples(clean), 0)
+        for bad in (before + clean[:-1], before[1:] + clean,
+                    [dict(before[0], wait=before[0]["anr"])] + before[1:] + clean):
+            with self.assertRaises(ValueError):
+                cold.verify_samples(bad)
+
+
 class Series(unittest.TestCase):
     def test_bad_pin_before_reserving_output(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(lab, "review", return_value={}):
@@ -122,6 +193,9 @@ class Series(unittest.TestCase):
             lab.write(path / "series.json", {"success": True})
             with self.assertRaisesRegex(ValueError, "seal"):
                 lab.audit(path, "0" * 64)
+            lab.write(path / "failure.json", {"verdict": "HOLD"})
+            with self.assertRaisesRegex(ValueError, "failure record"):
+                lab.audit(path, lab.digest(path / "series.json"))
 
     def test_reuse_of_boot_or_challenge_fails_audit(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(
@@ -163,6 +237,8 @@ class Series(unittest.TestCase):
             self.assertEqual(list(Path(tmp).iterdir()), [path])
             self.assertTrue((path / "start.json").exists())
             self.assertFalse((path / "series.json").exists())
+            self.assertEqual(lab.read(path / "failure.json")["completed"], 0)
+            self.assertEqual(lab.read(path / "failure.json")["verdict"], "HOLD")
 
 
 if __name__ == "__main__":
