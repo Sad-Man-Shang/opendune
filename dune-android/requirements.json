@@ -1,0 +1,11 @@
+{
+  "binder-receipt": {
+    "same_uid": true,
+    "different_pid": true,
+    "receipt_dropped": true,
+    "retry_replayed": true,
+    "effect_count": 1,
+    "cross_scope_denied": true,
+    "persisted_after_reopen": true
+  }
+}
