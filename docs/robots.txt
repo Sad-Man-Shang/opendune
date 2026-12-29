@@ -1,0 +1,6 @@
+# Crawlers read this file only at the origin root (/robots.txt).
+# On GitHub project Pages, submit this sitemap directly or reference
+# it in the host's root robots.txt.
+User-agent: *
+Allow: /opendune/
+Sitemap: https://sad-man-shang.github.io/opendune/sitemap.xml
