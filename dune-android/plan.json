@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "feature": "A lost receipt can be retried across Binder without duplicating a durable effect",
+  "driver": "driver.py",
+  "support": [
+    "build.sh",
+    "AndroidManifest.xml",
+    "src/org/opendune/receipts/ReceiptProvider.java",
+    "src/org/opendune/receipts/ReceiptProbe.java"
+  ],
+  "timeout": 240,
+  "cases": [
+    {
+      "id": "binder-receipt",
+      "path": "Submit a scoped operation, lose the reply, retry with the same key, test a forbidden scope and reopen the ledger.",
+      "goal": {
+        "same_uid": true,
+        "different_pid": true,
+        "receipt_dropped": true,
+        "retry_replayed": true,
+        "effect_count": 1,
+        "cross_scope_denied": true,
+        "persisted_after_reopen": true
+      }
+    }
+  ]
+}
