@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "feature": "Revoke sharing for one selected photo, leaving every other photo untouched",
+  "intent": {"revision": "photo-sharing-v1", "state": "active"},
+  "driver": "drive.py",
+  "support": [],
+  "timeout": 10,
+  "cases": [{
+    "id": "revoke-one",
+    "path": "Select personal photo 17. Revoke sharing once. Reopen the store.",
+    "goal": {"private_count": 1},
+    "before": [
+      {"key": ["personal", "17"], "value": {"label": "sunset", "shared": true}},
+      {"key": ["personal", "71"], "value": {"label": "sunset", "shared": true}},
+      {"key": ["work", "17"], "value": {"label": "sunset", "shared": true}}
+    ],
+    "writes": [
+      {"key": ["personal", "17"], "value": {"label": "sunset", "shared": false}}
+    ]
+  }]
+}
