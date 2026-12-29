@@ -104,21 +104,34 @@ class Plan:
 def load(source):
     source = Path(source).absolute()
     spec = read(source)
-    exact(spec, ("version", "feature", "driver", "support", "timeout", "cases"))
-    require(type(spec["version"]) is int and spec["version"] == 1, "unsupported version")
+    require(type(spec) is dict and type(spec.get("version")) is int
+            and spec["version"] in (1, 2), "unsupported version")
+    fields = ("version", "feature", "driver", "support", "timeout", "cases")
+    case_fields = ("id", "path", "goal")
+    if spec["version"] == 2:
+        from .effects import revision, validate_case
+        fields += ("intent",)
+        case_fields += ("before", "writes")
+    exact(spec, fields)
+    if spec["version"] == 2:
+        revision(spec["intent"])
     require(type(spec["feature"]) is str and 0 < len(spec["feature"]) <= 180, "bad feature")
     require(type(spec["timeout"]) is int and 1 <= spec["timeout"] <= 900, "bad timeout")
     require(type(spec["support"]) is list and len(spec["support"]) <= 64, "bad support")
     require(type(spec["cases"]) is list and 1 <= len(spec["cases"]) <= 64, "empty suite")
     cases = set()
     for item in spec["cases"]:
-        exact(item, ("id", "path", "goal"))
+        extra = (("precedes",) if spec["version"] == 2 and type(item) is dict
+                 and "precedes" in item else ())
+        exact(item, case_fields + extra)
         name = item["id"]
         require(type(name) is str and SLUG.fullmatch(name) and name not in cases,
                 "invalid or repeated case")
         cases.add(name)
         require(type(item["path"]) is str and 0 < len(item["path"]) <= 512, "missing user path")
         facts(item["goal"])
+        if spec["version"] == 2:
+            validate_case(item)
     root = source.parent.resolve()
     driver = _file(root, spec["driver"])
     require(driver.suffix == ".py", "drivers use a reviewed Python shim")
@@ -133,6 +146,9 @@ def load(source):
 
 def requirements(path, plan):
     data = read(path)
+    if plan.spec["version"] == 2:
+        from .effects import validate_claims
+        return validate_claims(data, plan)
     exact(data, plan.cases)
     for case, claim in data.items():
         exact(facts(claim), plan.cases[case]["goal"])
