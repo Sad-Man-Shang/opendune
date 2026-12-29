@@ -19,7 +19,7 @@ prefers `JDK17_HOME`, then `JAVA_HOME`, then the macOS JDK 17 selector or your
 `PATH`. Each invocation compiles into a new temporary directory.
 
 ```sh
-./smoke.sh
+sh smoke.sh
 ```
 
 The [smoke tests](smoke/org/opendune/smoke/Smoke.java) check the lost reply, a
