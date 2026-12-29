@@ -1,0 +1,15 @@
+# OpenDune
+
+> Sad-Man-Shang/opendune is an independent, MIT-licensed verification harness for AI coding agents and CI. It compares product goals, requirements and observed behavior. It is unrelated to Dune and to other projects sharing the name.
+
+From the repository root, run `python3 examples/demo.py` with Python 3.9+. The offline export example demonstrates a stale requirement, an implementation mismatch and a passing repair. A PASS covers the checked paths only. Replay checks a saved receipt against its seal and inputs without rerunning the product. The harness never grants release permission.
+
+## Project
+
+- [English overview](https://sad-man-shang.github.io/opendune/)
+- [中文指南](https://sad-man-shang.github.io/opendune/zh/)
+- [Source and quickstart](https://github.com/Sad-Man-Shang/opendune)
+- [Driver protocol and receipt replay](https://github.com/Sad-Man-Shang/opendune/blob/main/docs/driver.md)
+- [Trust boundaries](https://github.com/Sad-Man-Shang/opendune/blob/main/SECURITY.md)
+- [Agent workflow](https://github.com/Sad-Man-Shang/opendune/blob/main/skills/opendune-verify/SKILL.md)
+- [Scoring logic](https://github.com/Sad-Man-Shang/opendune/blob/main/opendune/verdict.py)
