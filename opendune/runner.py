@@ -8,15 +8,16 @@ import tempfile
 import time
 from pathlib import Path
 
-from .contracts import (LIMIT, SHA, artifact, canonical, digest, exact, facts, load, parse,
+from .contracts import (LIMIT, SHA, artifact, canonical, digest, exact, load, parse,
                         read, require, requirements)
-from .verdict import score
+from .verdict import inspect_event, preflight, score
 
 # Credentials for source hosting, cloud, proxy and model providers are not driver inputs.
 DRIVER_ENV = ("HOME", "PATH", "SystemRoot", "JAVA_HOME", "JDK17_HOME", "ANDROID_SDK_ROOT",
               "ANDROID_HOME", "ANDROID_USER_HOME", "ANDROID_EMULATOR_HOME",
               "OPENDUNE_ADB", "OPENDUNE_BOOT_ID", "OPENDUNE_ADB_PORT", "OPENDUNE_SERIAL",
-              "OPENDUNE_AVD", "OPENDUNE_APK_SHA256", "LANG", "LC_ALL")
+              "OPENDUNE_AVD", "OPENDUNE_APK_SHA256", "OPENDUNE_OBSERVERS_SHA256",
+              "LANG", "LC_ALL")
 
 
 def invoke(plan, case, candidate):
@@ -52,7 +53,8 @@ def invoke(plan, case, candidate):
             require(os.fstat(err.fileno()).st_size <= LIMIT, "driver log too large")
         out.seek(0)
         answer = parse(out.read(LIMIT + 1))
-    exact(answer, ("case", "nonce", "observed"))
+    fields = ("case", "nonce", "observed")
+    exact(answer, fields + ("trace",) if plan.spec["version"] == 2 else fields)
     require(answer["case"] == case and answer["nonce"] == nonce, "stale or unrelated result")
     return answer
 
@@ -60,7 +62,7 @@ def invoke(plan, case, candidate):
 def binding(plan, pin, claims_file, candidate):
     require(SHA.fullmatch(pin) and plan.pin == pin, "policy pin mismatch")
     claims = requirements(claims_file, plan)
-    return {"version": 1, "pin": pin, "candidate_sha256": artifact(candidate),
+    return {"version": plan.spec["version"], "pin": pin, "candidate_sha256": artifact(candidate),
             "requirements_sha256": digest(canonical(claims))}, claims
 
 
@@ -74,23 +76,26 @@ def _check_receipt(output, target, expected=b""):
         require(target.read(LIMIT + 1) == expected, "receipt bytes changed")
 
 
-def verify(plan_file, pin, claims_file, candidate, output, expected=None):
+def verify(plan_file, pin, claims_file, candidate, output, expected=None, expected_claims=None):
     plan = load(plan_file)
     header, claims = binding(plan, pin, claims_file, candidate)
     if expected is not None:
         require(expected == header["candidate_sha256"], "unexpected candidate")
+    if expected_claims is not None:
+        require(expected_claims == header["requirements_sha256"], "unexpected requirements")
+    rejected = preflight(plan, claims)
     require(not output.exists() and not output.is_symlink(), "receipt path already exists")
     # Reserve first so racing dispatches with the same path cannot both start.
     fd = os.open(output, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
     with os.fdopen(fd, "w+b") as target:
         events = []
-        for case in plan.cases:
+        for case in (() if rejected else plan.cases):
             current, _ = binding(load(plan_file), pin, claims_file, candidate)
             require(current == header, "input drift before dispatch")
             _check_receipt(output, target)
             response = invoke(plan, case, candidate.resolve())
-            exact(response["observed"], claims[case])
-            facts(response["observed"])
+            inspect_event(plan, claims, case, response)
+            require(all(e["nonce"] != response["nonce"] for e in events), "reused challenge")
             events.append(response)
         require(binding(load(plan_file), pin, claims_file, candidate)[0] == header,
                 "input drift during execution")

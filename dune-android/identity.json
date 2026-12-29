@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "feature": "One selected photo loses sharing exactly once across an Android owner restart",
+  "intent": {"revision": "photo-sharing-v1", "state": "active"},
+  "driver": "identity/observe.py",
+  "support": [
+    "driver.py", "identity/Owner.xml", "identity/Client.xml", "identity/PhotoStore.java",
+    "identity/Observer.java", "identity/Client.java", "identity/build.py"
+  ],
+  "timeout": 780,
+  "cases": [
+    {
+      "id": "revoke-across-uid",
+      "path": "Check two denied clients. Revoke personal/17, lose the reply, restart the owner, retry and check for a conflicting reuse of the same operation.",
+      "goal": {
+        "separate_uids": true,
+        "peer_denied": true,
+        "outsider_denied": true,
+        "lost_and_replayed": true,
+        "conflict_denied": true,
+        "owner_restarted": true,
+        "private_count": 1
+      },
+      "before": [
+        {"key": ["personal", "17"], "value": {"label": "sunset", "shared": true}},
+        {"key": ["personal", "71"], "value": {"label": "sunset", "shared": true}},
+        {"key": ["work", "17"], "value": {"label": "sunset", "shared": true}}
+      ],
+      "writes": [
+        {"key": ["personal", "17"], "value": {"label": "sunset", "shared": false}}
+      ]
+    }
+  ]
+}

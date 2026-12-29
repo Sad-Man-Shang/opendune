@@ -38,6 +38,24 @@ The five paths cover a successful export, a lost refusal, the wrong account, the
 | LOCKED | LOCKED | LOCKED | Pass this field |
 | LOCKED | LOCKED | Missing or stale | Hold verification |
 
+## One private photo. Was it the right one?
+
+An agent revokes sharing for photo 17 in a personal album. Two other photos have the same label. All three implementations report **one private photo**.
+
+```sh
+python3 examples/photos/demo.py
+```
+
+| Candidate | Committed writes | Decision |
+| --- | --- | --- |
+| [Wrong twin](examples/photos/twin.sql) | Revoke personal/71 | REJECT |
+| [Undo the damage](examples/photos/restore.sql) | Revoke personal/17 and work/17, then restore work/17 | REJECT |
+| [Bound to selection](examples/photos/bound.sql) | Revoke personal/17 once | PASS |
+
+The last two leave identical rows on disk. A SQLite trigger owned by the [driver](examples/photos/drive.py) records what changed along the way. Replay checks the initial rows, the sequence of committed writes and a fresh read of the final state. A version 2 plan can also require a particular order between writes, such as revoking A before granting B.
+
+Run [`check-intent`](docs/driver.md#version-2--intent-and-committed-writes) before handing the task to an agent. A conflicting ready requirement gets rejected before execution. An incomplete proposal or stale goal revision pauses the task for a decision. This requires structured inputs and an independently maintained goal.
+
 ## What can I run?
 
 | Question | Run from the repository root | Evidence |
@@ -47,6 +65,8 @@ The five paths cover a successful export, a lost refusal, the wrong account, the
 | Can a Java request recover after a lost reply? | `sh dune4j/smoke.sh` | JDK 17 reservation ledger, duplicate suppression, identity and policy checks |
 | Where does Spring Cloud Alibaba enter the request path? | `cd dune4j && gradle --no-daemon --max-workers=1 :spring:test` | Spring Boot MVC and a local Sentinel admission rule |
 | Can Android Binder retry without a second durable effect? | [Build and run the Android probe](dune-android/README.md) | Test-only APK, private provider, different PIDs, same UID and SQLite reopen on a disposable emulator |
+| Can an Android agent change the wrong record and still report success? | [Run the four-UID lab](dune-android/README.md#four-uid-photo-lab) | A separate data owner records writes across a forced process restart. Two other clients must be denied |
+| Can a permission transfer temporarily grant access to both users? | `python3 formal/check_handoff.py` | Compare all six write orders, with and without an extra notification |
 | Can we find a trace that breaks a proposed protocol? | `python3 formal/check.py` | A bounded exploration with negative controls, plus [TLA+ and Lean sources](formal/README.md) |
 
 ## Give your agent one path
@@ -61,7 +81,7 @@ python3 -m opendune doctor examples/exports/plan.json \
 Use the [walkthrough](docs/driver.md) to run a pinned plan, capture a receipt and replay it. Any agent or CI process that can run a command and read JSON can use the same interface. [The skill](skills/opendune-verify/SKILL.md) gives a driver-aware workflow for Codex, Claude Code, Cursor and shell-based agents. [The pstack integration](integrations/pstack.md) explains how to plug this into an existing feature map.
 
 - **PASS** exits 0. Every required observation matches both independent inputs.
-- **REJECT** exits 1. A measured field disagrees. The report identifies the case, field and three values.
+- **REJECT** exits 1. The report identifies a requirement conflict or an observed mismatch. A version 2 requirement conflict has zero executed cases.
 - **HOLD** exits 2. Verification could not establish an answer. Investigate before retrying a write.
 
 The runner deliberately makes no merge or release decisions. Keep goals, driver code, acceptable pins and the verifier under separate review. Anyone who can change all four can manufacture a pass. This is a local harness for reviewed code. Use isolated workers when running external contributions. See [trust boundaries](SECURITY.md).

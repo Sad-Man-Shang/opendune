@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpenDune | 面向 AI 编程智能体的产品验证框架</title>
-  <meta name="description" content="OpenDune 用 Python 命令行工具对照产品目标、书面需求与程序的实际行为。运行本地导出示例，区分需求错误和实现错误，离线复核 JSON 验证回执。">
+  <meta name="description" content="OpenDune 为 AI 编程 Agent 检查需求错误、误改对象和重复写入。用 Python 和 SQLite 复现问题，在 Android 隔离模拟器验证跨 UID 调用，离线回放证据。">
   <meta name="robots" content="index,follow">
   <meta name="theme-color" content="#103930">
   <link rel="canonical" href="https://sad-man-shang.github.io/opendune/zh/">
@@ -26,6 +26,7 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://github.com/Sad-Man-Shang/opendune#source",
       "name": "OpenDune",
+      "version": "0.2.0",
       "description": "面向 AI 编程智能体的开源产品验证框架，逐项对照产品目标、书面需求与程序的实际行为。",
       "url": "https://sad-man-shang.github.io/opendune/zh/",
       "codeRepository": "https://github.com/Sad-Man-Shang/opendune",
@@ -59,7 +60,7 @@
           <p class="intro">OpenDune 逐项对照产品目标、书面需求和程序的实际行为。你可以在本地或持续集成（CI）环境中运行 Python 命令，再用 JSON 回执离线复核结果。</p>
           <div class="actions">
             <a class="cta" href="#demo">运行示例 <span aria-hidden="true">↓</span></a>
-            <a href="#examples">更多示例 <span aria-hidden="true">→</span></a>
+            <a href="#photos">查看写入记录 <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <fieldset class="slip">
@@ -112,22 +113,66 @@ python3 examples/demo.py</code></pre>
       </div>
     </section>
 
-    <section class="wrap" id="verdicts">
-      <h2><span class="eyebrow">02 / 持续集成</span>读懂验证结果</h2>
+    <section class="wrap" id="photos">
+      <h2><span class="eyebrow">02 / 写入记录</span>只改了一张照片，改对了吗？</h2>
       <div>
-        <p>每条用户路径都由经过审查的 Python 驱动脚本执行并报告观察值。OpenDune 逐字段核对计划中的目标、独立文件中的需求和观察值，最后输出 JSON 并返回退出码。</p>
+        <p>三张照片都叫“日落”，用户要撤销 <code>personal/17</code> 的分享。三个实现最终都显示“1 张已设为私密”。切换实现，看看各自提交了哪些写入。</p>
+        <fieldset class="journal">
+          <legend class="sr">比较三个照片分享实现</legend>
+          <input class="sr" type="radio" id="photo-twin" name="photo"><label for="photo-twin">同名误选</label>
+          <input class="sr" type="radio" id="photo-restore" name="photo" checked><label for="photo-restore">误改后恢复</label>
+          <input class="sr" type="radio" id="photo-bound" name="photo"><label for="photo-bound">正确执行</label>
+          <div class="histories" aria-live="polite" aria-atomic="true">
+            <div class="history twin">
+              <ol>
+                <li><span>01</span><code>personal/71</code><span>停止分享</span></li>
+              </ol>
+              <div class="judgment"><b class="reject">REJECT</b><span>撤销了个人空间 71 号，用户选中的照片仍在分享。</span></div>
+            </div>
+            <div class="history restore">
+              <ol>
+                <li><span>01</span><code>personal/17</code><span>停止分享</span></li>
+                <li><span>02</span><code>work/17</code><span>停止分享</span></li>
+                <li><span>03</span><code>work/17</code><span>恢复分享</span></li>
+              </ol>
+              <div class="judgment"><b class="reject">REJECT</b><span>最终状态正确，但工作空间的照片一度停止了分享。</span></div>
+            </div>
+            <div class="history bound">
+              <ol>
+                <li><span>01</span><code>personal/17</code><span>停止分享</span></li>
+              </ol>
+              <div class="judgment"><b class="pass">PASS</b><span>只有选中的照片被修改，且只写入一次。</span></div>
+            </div>
+          </div>
+        </fieldset>
+        <p>独立的 SQLite 观察程序会记录每次写入。在仓库根目录运行<a href="https://github.com/Sad-Man-Shang/opendune/tree/main/examples/photos">照片示例</a>，即可复现这三个结果。</p>
+        <div class="terminal">
+          <div class="bar">
+            <span>Shell</span><span role="status"></span>
+            <button hidden data-copy="photo-command" data-done="已复制" data-manual="已选中，请按 Ctrl/Cmd+C">复制</button>
+          </div>
+          <pre><code id="photo-command">python3 examples/photos/demo.py</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" id="verdicts">
+      <h2><span class="eyebrow">03 / 持续集成</span>读懂验证结果</h2>
+      <div>
+        <p>导出示例会运行候选程序，再对照产品目标、书面需求和实际行为。命令行输出 JSON，并用退出码标明结果。</p>
         <dl class="statuses">
           <dt><b class="pass">PASS</b> 0</dt><dd>每个被检查字段的目标值、需求值和观察值都一致。</dd>
           <dt><b class="reject">REJECT</b> 1</dt><dd>至少一个字段有冲突。查看 <code>findings</code> 中的用例、字段、具体取值和冲突类型。</dd>
           <dt><b class="hold">HOLD</b> 2</dt><dd>证据不足。计划变动、执行超时或观察值格式错误都可能触发暂停。重试前先检查上一次操作是否已经生效。</dd>
         </dl>
-        <p>出现冲突时，若目标与需求一致，工具标记为 <code>implementation</code>（实现问题）。若需求与实际行为一致，二者却都偏离目标，则标记为 <code>requirement</code>（需求问题）。其余情况标记为 <code>disagreement</code>，留待人工核查。</p>
+        <p>在导出示例中，若目标与需求一致、观察值却与它们有偏差，工具标记为 <code>implementation</code>（实现问题）。若需求与实际行为一致，二者却都偏离目标，则标记为 <code>requirement</code>（需求问题）。其余情况标记为 <code>disagreement</code>，留待人工核查。</p>
+        <p>照片示例使用第 2 版协议。<code>check-intent</code> 在执行前识别明确的需求冲突。目标已过期或语义仍待确认时暂停。运行后还会核对每个对象的写入记录。</p>
         <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/opendune/verdict.py">查看判定逻辑 <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
     <section class="wrap" id="trust">
-      <h2><span class="eyebrow">03 / 信任边界</span>回执能证明什么？</h2>
+      <h2><span class="eyebrow">04 / 信任边界</span>回执能证明什么？</h2>
       <div>
         <h3>先确认输入可信</h3>
         <p>先审查计划、驱动脚本和声明的辅助文件，再保存计划校验值（pin）。把已批准的候选文件摘要、验证回执的 SHA-256 摘要（seal）与各自的原文件分开保管。如果有人能同时替换文件和摘要，就能改写证据。</p>
@@ -139,21 +184,21 @@ python3 examples/demo.py</code></pre>
     </section>
 
     <section class="wrap" id="examples">
-      <h2><span class="eyebrow">04 / 更多示例</span>试试其他场景</h2>
+      <h2><span class="eyebrow">05 / 更多示例</span>试试其他场景</h2>
       <div class="examples">
         <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/dune4j">Java 17 与 Spring MVC <span aria-hidden="true">↗</span></a>
         <p>在单个 JVM 中模拟预约响应丢失。用同一个操作编号重试，检查能否取回原始回执，并确认只产生了一条预约记录。</p>
         <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/examples/boundaries">JVM 依赖边界检查 <span aria-hidden="true">↗</span></a>
         <p>使用 JDK 17 的 <code>jdeps</code> 追踪依赖链，找出界面层通过中间类访问存储层的违规路径。</p>
-        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/dune-android">Android Binder 回执 <span aria-hidden="true">↗</span></a>
-        <p>在专用模拟器上，让同一 UID 下的两个进程模拟响应丢失。重试并重新打开 SQLite 后，检查写入次数。</p>
-        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/formal">回执恢复模型 <span aria-hidden="true">↗</span></a>
-        <p>用 Python 或 TLA+ 探索有限状态的预约协议，观察重复执行和把回执交给错误调用方这两类故障。</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/dune-android">Android 跨 UID 验收 <span aria-hidden="true">↗</span></a>
+        <p>在一次性 Android 14 模拟器上运行四个独立 UID 的应用。强停数据持有进程后重试，核对持久写入，检查同签名和异签名调用者是否被拒。</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/formal">回执恢复与权限移交 <span aria-hidden="true">↗</span></a>
+        <p>用 Python 和 TLA+ 检查重复执行、越权读取，以及先授权后撤销造成的短暂双重访问。</p>
       </div>
     </section>
 
     <section class="wrap" id="faq">
-      <h2><span class="eyebrow">05 / 常见问题</span>接入现有项目</h2>
+      <h2><span class="eyebrow">06 / 常见问题</span>接入现有项目</h2>
       <div>
         <details open>
           <summary>我的 AI 编程智能体能用 OpenDune 吗？</summary>

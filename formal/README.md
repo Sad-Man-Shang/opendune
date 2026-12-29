@@ -28,6 +28,7 @@ jar="$(mktemp)"
 curl -fsSL https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar -o "$jar"
 echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $jar" | sha256sum -c -
 python3 formal/check_tlc.py "$jar"
+python3 formal/check_handoff.py --tlc "$jar"
 ```
 
 The wrapper runs TLC in a temporary directory and checks the exit code and
@@ -43,6 +44,14 @@ diagnostic for each configuration. To inspect a full counterexample, run
 
 The independent Python check finds the same 625 states. Its ID-only control
 tries Bo/x before Ada/y, exposing the same bug with a changed principal.
+
+## Can two users briefly hold the same exclusive permission?
+
+A handoff disables A, records a metric and enables B. All six orders produce the same final grants. Only three keep the permission exclusive at every intermediate step. The metric can occur anywhere. An extra notification violates a second rule even when the grants are correct.
+
+Run `python3 formal/check_handoff.py` without a JAR to compare the actual OpenDune scorer with an independent prefix check for all twelve combinations. The case declares one order constraint, `"precedes": [[1, 3]]`. The [TLA+ model](Handoff.tla) explores nine reachable states in the safe configuration, including the initial state. The two altered configurations violate `Exclusive` and `Silent` respectively.
+
+The model treats each step as externally visible. Use transaction boundaries that match the real product. These checks assume the observer captures the effects, including any notification. They cannot establish that a particular database, Android provider or remote queue is observed completely.
 
 ## Mapping to the Java ledger
 

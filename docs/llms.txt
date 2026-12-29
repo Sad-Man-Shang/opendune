@@ -2,7 +2,7 @@
 
 > Sad-Man-Shang/opendune is an independent, MIT-licensed verification harness for AI coding agents and CI. It compares product goals, requirements and observed behavior. It is unrelated to Dune and to other projects sharing the name.
 
-From the repository root, run `python3 examples/demo.py` with Python 3.9+. The offline export example demonstrates a stale requirement, an implementation mismatch and a passing repair. A PASS covers the checked paths only. Replay checks a saved receipt against its seal and inputs without rerunning the product. The harness never grants release permission.
+From the repository root, run `python3 examples/demo.py` with Python 3.9+. The offline export example demonstrates a stale requirement, an implementation mismatch and a passing repair. Run `python3 examples/photos/demo.py` to detect a write to a different photo even after it was undone. Version 2 checks structured intent before execution and compares per-object write histories with optional ordering constraints. A PASS covers the checked paths only. Replay checks a saved receipt against its seal and inputs without rerunning the product. The harness never grants release permission.
 
 ## Project
 
@@ -13,3 +13,7 @@ From the repository root, run `python3 examples/demo.py` with Python 3.9+. The o
 - [Trust boundaries](https://github.com/Sad-Man-Shang/opendune/blob/main/SECURITY.md)
 - [Agent workflow](https://github.com/Sad-Man-Shang/opendune/blob/main/skills/opendune-verify/SKILL.md)
 - [Scoring logic](https://github.com/Sad-Man-Shang/opendune/blob/main/opendune/verdict.py)
+- [Committed writes and ordering](https://github.com/Sad-Man-Shang/opendune/blob/main/opendune/effects.py)
+- [Android Binder and isolated four-UID emulator lab](https://github.com/Sad-Man-Shang/opendune/tree/main/dune-android)
+- [Java 17, Spring Boot and Spring Cloud Alibaba Sentinel](https://github.com/Sad-Man-Shang/opendune/tree/main/dune4j)
+- [Receipt and permission handoff models](https://github.com/Sad-Man-Shang/opendune/tree/main/formal)
