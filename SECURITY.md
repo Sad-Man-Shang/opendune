@@ -12,7 +12,13 @@ Use synthetic, non-sensitive data. A reviewed driver is executable code with you
 
 ## What stays out of evidence
 
-Use small allowlisted scalar facts. Do not return tokens, file contents, personal identifiers, real request bodies, or raw logs. The runner includes both expected and observed values in its local receipt. Drivers must avoid logging secrets. Private filenames and OS diagnostics can appear on stderr.
+Use small allowlisted scalar facts. Do not return tokens, file contents, personal identifiers, real request bodies, or raw logs. The runner includes expected and observed values in its local receipt. Version 2 also retains row keys, values and intermediate writes. Use synthetic identities throughout, including notification and account identifiers. Drivers must avoid logging secrets. Private filenames and OS diagnostics can appear on stderr.
+
+## Limits of a write journal
+
+The driver must observe every relevant store, including queues or outboxes that can cause later effects. A consistent journal and final snapshot can still omit a write that was undone, if the observer missed both events. An observer controlled by the candidate can lie. Collect evidence under separate authority and retain the original sealed outputs outside the candidate's reach.
+
+The status and revision in a requirement are declarations. Keep the approved goal revision, policy pin and the digest returned by `check-intent` under independent review. Pass that digest to `run --requirements-sha256`. Retire superseded pins externally. A verifier cannot discover an obsolete product decision from a file that still says it is active.
 
 ## Reporting a problem
 
