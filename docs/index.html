@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenDune | Verification harness for AI coding agents</title>
+  <meta name="description" content="Compare product goals, written requirements and observed behavior with OpenDune. Try the Python CLI, diagnose a failed export and replay a JSON receipt offline.">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#103930">
+  <link rel="canonical" href="https://sad-man-shang.github.io/opendune/">
+  <link rel="alternate" hreflang="en" href="https://sad-man-shang.github.io/opendune/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://sad-man-shang.github.io/opendune/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://sad-man-shang.github.io/opendune/">
+  <meta property="og:title" content="OpenDune | Verification harness for AI coding agents">
+  <meta property="og:description" content="The export failed. Why does the app say COPIED? Trace a mismatch to the requirement or the implementation with a local Python demo.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sad-man-shang.github.io/opendune/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="copy.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareSourceCode",
+      "@id": "https://github.com/Sad-Man-Shang/opendune#source",
+      "name": "OpenDune",
+      "description": "An open-source verification harness for AI coding agents that compares product goals, written requirements and observed behavior.",
+      "url": "https://sad-man-shang.github.io/opendune/",
+      "codeRepository": "https://github.com/Sad-Man-Shang/opendune",
+      "license": "https://github.com/Sad-Man-Shang/opendune/blob/main/LICENSE",
+      "programmingLanguage": ["Python", "Java"],
+      "runtimePlatform": "Python 3.9+"
+    }
+  </script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a href="#top" class="brand"><img src="favicon.svg" width="34" height="34" alt="">OpenDune</a>
+      <div class="sections">
+        <a href="#demo">Quickstart</a>
+        <a href="#verdicts">Verdicts</a>
+        <a href="#trust">Trust</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <a lang="zh-Hans" hreflang="zh-Hans" href="zh/">中文</a>
+      <a class="repo" href="https://github.com/Sad-Man-Shang/opendune">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">AI coding agent verification harness</p>
+          <h1>Did the agent build <em>the right thing?</em></h1>
+          <p class="intro">OpenDune is an open-source tool that compares the product goal, the written requirement and what the software actually did. Run the Python CLI locally or in CI, then replay the evidence from a JSON receipt.</p>
+          <div class="actions">
+            <a class="cta" href="#demo">Run the demo <span aria-hidden="true">↓</span></a>
+            <a href="#examples">Explore examples <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <fieldset class="slip">
+          <legend class="sr">Compare the three runs in the export demo</legend>
+          <span class="label">Demo run</span>
+          <input type="radio" name="run" id="run1" checked><label for="run1">01</label>
+          <input type="radio" name="run" id="run2"><label for="run2">02</label>
+          <input type="radio" name="run" id="run3"><label for="run3">03</label>
+          <div class="case">
+            <h2>Access was revoked.<br>What does the app show?</h2>
+            <div aria-live="polite" aria-atomic="true">
+              <dl>
+                <dt>Product goal</dt><dd>LOCKED</dd>
+                <dt>Written requirement</dt><dd><span class="one">COPIED</span><span class="two three">LOCKED</span></dd>
+                <dt>Observed result</dt><dd><span class="one two">COPIED</span><span class="three">LOCKED</span></dd>
+              </dl>
+              <p class="outcome">
+                <b class="one two reject">REJECT</b><b class="three pass">PASS</b>
+                <span class="one">Stale requirement</span>
+                <span class="two">Implementation error</span>
+                <span class="three">All five paths agree</span>
+              </p>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+    <section class="wrap" id="demo">
+      <h2><span class="eyebrow">01 / Quickstart</span>Run the export demo</h2>
+      <div>
+        <p>A user exports a file, loses access and tries again. The server refuses the second attempt, but the reply gets lost. The app finds the first export and shows <code>COPIED</code>. Even a test written to the old requirement would pass.</p>
+        <p>Clone the repository and run the SQLite example with Python 3.9+. After cloning, the demo runs offline with the standard library. It needs no model, API key or device.</p>
+        <div class="terminal">
+          <div class="bar">
+            <span>Shell</span><span role="status"></span>
+            <button hidden data-copy="commands" data-done="Copied" data-manual="Selected. Press Ctrl/Cmd+C.">Copy</button>
+          </div>
+          <pre><code id="commands">git clone https://github.com/Sad-Man-Shang/opendune.git
+cd opendune
+python3 examples/demo.py</code></pre>
+        </div>
+        <h3>What to expect</h3>
+        <ol class="runs">
+          <li><strong>REJECT · requirement</strong> The old requirement and the app both say <code>COPIED</code>. The product goal calls for <code>LOCKED</code>.</li>
+          <li><strong>REJECT · implementation</strong> Correct the requirement. The query still returns the earlier success.</li>
+          <li><strong>PASS</strong> Look up the receipt by operation, owner and file. All five paths pass, including a different file and a lookup of the first export after the second was refused.</li>
+        </ol>
+        <p>The script replays all three temporary receipts before it exits. To keep one, use the <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/docs/driver.md">run and replay guide</a>. Compare the <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/examples/exports/latest.sql">original query</a> with the <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/examples/exports/bound.sql">corrected query</a>, or inspect the <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/examples/exports/plan.json">five user paths</a>.</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="verdicts">
+      <h2><span class="eyebrow">02 / CI</span>Read a verdict</h2>
+      <div>
+        <p>For each path, a reviewed Python driver reports observations. OpenDune compares each field with the goal in the plan and the requirement in a separate file. The CLI emits JSON and a process exit code.</p>
+        <dl class="statuses">
+          <dt><b class="pass">PASS</b> 0</dt><dd>All three values agree for every checked field.</dd>
+          <dt><b class="reject">REJECT</b> 1</dt><dd>At least one field differs. Review the case, field, values and conflict type in <code>findings</code>.</dd>
+          <dt><b class="hold">HOLD</b> 2</dt><dd>Evidence is insufficient. A changed plan, a timeout or a malformed observation can cause a hold. Check any side effects before retrying.</dd>
+        </dl>
+        <p>For a conflicting field, if the goal and requirement agree, the scorer flags <code>implementation</code>. If the requirement and observation agree against the goal, it flags <code>requirement</code>. Other mismatches get <code>disagreement</code> for review.</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/opendune/verdict.py">Read the scoring logic <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="wrap" id="trust">
+      <h2><span class="eyebrow">03 / Trust</span>What a receipt proves</h2>
+      <div>
+        <h3>Protect the inputs</h3>
+        <p>Review the plan, its driver and declared support files before saving the policy pin. Keep the approved candidate digest and the receipt’s SHA-256 seal separately from the files they cover. Someone who can replace both a file and its digest can change the evidence.</p>
+        <h3>Replay checks the record</h3>
+        <p><code>replay</code> checks the seal and the input hashes, then scores the saved observations again without launching the driver. The result depends on the honesty of the observer and the coverage of the plan.</p>
+        <h3>Keep release authority separate</h3>
+        <p>The <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/SECURITY.md">runner</a> executes local code with host permissions. Use an isolated environment for untrusted code. A passing result covers only the paths you supplied. The harness returns <code>release_authorized: false</code> even on a pass.</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="examples">
+      <h2><span class="eyebrow">04 / Examples</span>Go beyond SQL</h2>
+      <div class="examples">
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/dune4j">Java 17 and Spring MVC <span aria-hidden="true">↗</span></a>
+        <p>Recover a lost reservation response in one JVM. Check that retrying with the same operation ID returns the original receipt without booking twice.</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/examples/boundaries">JVM dependency guard <span aria-hidden="true">↗</span></a>
+        <p>Use JDK 17 and <code>jdeps</code> to trace a forbidden dependency from the UI to storage through an intermediate class.</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/dune-android">Android Binder receipt <span aria-hidden="true">↗</span></a>
+        <p>Simulate a missing reply between processes with the same UID. Check the effect count after a retry and a SQLite reopen on a disposable emulator.</p>
+        <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/formal">Receipt recovery model <span aria-hidden="true">↗</span></a>
+        <p>Explore a bounded reservation protocol in Python or TLA+. Compare duplicate effects with receipts delivered to the wrong caller.</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="faq">
+      <h2><span class="eyebrow">05 / FAQ</span>Common questions</h2>
+      <div>
+        <details open>
+          <summary>Can I use OpenDune with my coding agent?</summary>
+          <p>Any agent or CI job that can run a shell command and read JSON can use the CLI. The <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/skills/opendune-verify/SKILL.md">agent skill</a> describes a workflow for Codex, Claude Code and Cursor. Keep the reviewed plan and its pin under independent control so the author of a change cannot silently rewrite the check.</p>
+        </details>
+        <details>
+          <summary>How do I inspect a plan before running it?</summary>
+          <p>From the repository root, <code>python3 -m opendune map examples/exports/plan.json</code> lists the paths. Use <code>doctor</code> with a requirements file and candidate to check inputs. Neither command runs the driver.</p>
+        </details>
+        <details>
+          <summary>What do I need for my own product?</summary>
+          <p>Start with one user path. Define its goal as observable fields, record the requirement separately and write a driver that measures the candidate. Use the <a href="https://github.com/Sad-Man-Shang/opendune/tree/main/examples/exports">export example</a> as a template.</p>
+        </details>
+        <details>
+          <summary>Does this replace unit tests?</summary>
+          <p>Keep your unit tests. Use OpenDune when a product goal can diverge from the requirement your tests encode. If both are wrong in the same way, a passing run may miss the defect.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>OpenDune is an independent project by <a href="https://github.com/Sad-Man-Shang/opendune">Sad-Man-Shang/opendune</a>. It has no affiliation with Dune or other projects of the same name. <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/docs/origins.md">Design notes</a></p>
+      <a href="https://github.com/Sad-Man-Shang/opendune/blob/main/LICENSE">MIT license</a>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+</body>
+</html>
