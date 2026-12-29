@@ -1,0 +1,20 @@
+{
+  "revision": "photo-sharing-v1",
+  "status": "ready",
+  "cases": {
+    "revoke-across-uid": {
+      "goal": {
+        "separate_uids": true,
+        "peer_denied": true,
+        "outsider_denied": true,
+        "lost_and_replayed": true,
+        "conflict_denied": true,
+        "owner_restarted": true,
+        "private_count": 1
+      },
+      "writes": [
+        {"key": ["personal", "17"], "value": {"label": "sunset", "shared": false}}
+      ]
+    }
+  }
+}
